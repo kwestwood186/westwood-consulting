@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Staff Quest</title>
+<style>
+  :root{ --sky:#8fd3ff; --ink:#23305a; --card:#ffffff; --yellow:#ffd93b; --red:#ee4b4b; --blue:#3b82f6; }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:"Comic Sans MS","Trebuchet MS",system-ui,sans-serif;color:var(--ink);
+    background:linear-gradient(#8fd3ff 0%,#d9f2ff 100%);
+    background-attachment:fixed;user-select:none;
+  }
+  #app{max-width:780px;margin:0 auto;padding:12px 14px 40px;min-height:100%}
+  h1{font-size:2.3rem;margin:.2em 0;text-align:center;text-shadow:0 3px 0 #fff}
+  h2,h3{margin:.3em 0}
+  .card{background:var(--card);border-radius:22px;padding:14px;box-shadow:0 6px 0 rgba(0,0,0,.15);margin:10px 0}
+  .btn{font:inherit;font-size:1.5rem;font-weight:700;border:0;border-radius:18px;padding:12px 22px;cursor:pointer;
+    background:var(--yellow);color:var(--ink);box-shadow:0 6px 0 #c9a400;transition:transform .08s}
+  .btn:active{transform:translateY(4px);box-shadow:0 2px 0 #c9a400}
+  .btn.big{font-size:2rem;padding:16px 34px}
+  .btn.red{background:var(--red);color:#fff;box-shadow:0 6px 0 #a42626}
+  .btn.blue{background:var(--blue);color:#fff;box-shadow:0 6px 0 #1f56b8}
+  .btn.small{font-size:1rem;padding:6px 12px;border-radius:12px;box-shadow:0 3px 0 #c9a400}
+  .btn.small.blue{box-shadow:0 3px 0 #1f56b8}
+  .center{text-align:center}
+  .row{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+
+  .av{width:84px;height:84px;border-radius:50%;border:4px solid #fff;box-shadow:0 3px 0 rgba(0,0,0,.2);flex:none;overflow:hidden;background:#cfeaff}
+  .av img{width:100%;height:100%;object-fit:cover;display:block}
+  .av.sm{width:60px;height:60px;border-width:3px}
+  .pic{display:block;margin:0 auto;object-fit:contain}
+  .row .pic,.foe .pic{margin:0}
+
+  .region{font-size:1.4rem;font-weight:700;text-align:center;margin:14px 0 4px;text-shadow:0 2px 0 #fff}
+  .map{display:grid;gap:12px}
+  .node{display:flex;align-items:center;gap:12px;padding:10px;border-radius:20px;background:#fff;box-shadow:0 5px 0 rgba(0,0,0,.15);cursor:pointer}
+  .node.locked{opacity:.45;cursor:not-allowed;filter:grayscale(.6)}
+  .node.done{background:#e9ffd9}
+  .node .t{flex:1}
+  .node .t b{font-size:1.25rem}
+  .badge{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fff;border:4px solid #fff;box-shadow:0 3px 0 rgba(0,0,0,.2);flex:none}
+  .badge img{width:80%;height:80%;object-fit:contain}
+  .badge.empty{background:#ddd}
+  .badge.empty img{filter:grayscale(1) brightness(.35);opacity:.5}
+  .badge.lg{width:130px;height:130px}
+  .dex{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .mon{width:92px;text-align:center;background:#fff7d6;border-radius:16px;padding:6px 2px;font-size:.85rem;font-weight:700}
+  .mon img{width:70px;height:70px;object-fit:contain;display:block;margin:0 auto}
+  .mon.empty{opacity:.4;background:#eee}
+  .mon.empty img{filter:brightness(0)}
+  .bcell{text-align:center;cursor:pointer;width:96px;font-size:.85rem;font-weight:700}
+
+  .dialog{display:flex;gap:12px;align-items:flex-start}
+  .bubble{flex:1;background:#fff;border-radius:22px;padding:14px 16px;font-size:1.35rem;line-height:1.35;box-shadow:0 5px 0 rgba(0,0,0,.15)}
+  .bubble .nm{font-weight:700;font-size:1rem;opacity:.7;display:block;margin-bottom:2px}
+
+  .foe,.me{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:20px;background:rgba(255,255,255,.92);box-shadow:0 5px 0 rgba(0,0,0,.15)}
+  .foe .pic{width:96px;height:96px}
+  .hpwrap{flex:1}
+  .hpbar{height:20px;border-radius:12px;background:#ddd;overflow:hidden;border:3px solid #fff;box-shadow:inset 0 0 0 2px #aaa}
+  .hpbar i{display:block;height:100%;background:linear-gradient(#7be34b,#3fb21c);transition:width .4s}
+  .hearts{font-size:1.8rem;letter-spacing:2px}
+  .qcard{text-align:center}
+  .prompt{font-size:1.5rem;font-weight:700;margin:6px 0}
+  .tip{font-size:1.05rem;background:#fff6c9;border-radius:14px;padding:6px 10px;margin:6px 0}
+  .answers{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:8px}
+  .answers .btn{min-width:78px;font-size:2rem}
+  .shake{animation:shake .4s}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-12px)}40%{transform:translateX(12px)}60%{transform:translateX(-8px)}80%{transform:translateX(8px)}}
+  .flash{animation:flash .5s}
+  @keyframes flash{0%,100%{filter:none}50%{filter:brightness(2.5) saturate(0)}}
+  .hop{animation:hop .5s}
+  @keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px)}}
+  .zap{position:fixed;left:50%;top:40%;font-size:6rem;transform:translate(-50%,-50%);pointer-events:none;animation:zap .7s forwards}
+  @keyframes zap{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}100%{opacity:0;transform:translate(-50%,-80%) scale(1.6)}}
+  .pop{animation:pop .6s}
+  @keyframes pop{0%{transform:scale(.2);opacity:0}70%{transform:scale(1.2);opacity:1}100%{transform:scale(1)}}
+  .reward{font-size:6rem;text-align:center}
+  .reward img{width:200px;height:200px;object-fit:contain}
+  .ball{width:130px;height:130px;border-radius:50%;margin:10px auto;cursor:pointer;border:6px solid #222;
+    background:linear-gradient(#e53935 0 46%,#222 46% 54%,#fff 54%);position:relative;animation:hop .8s infinite}
+  .ball::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;background:#fff;border:6px solid #222}
+  .feedback{min-height:2.2em;font-size:1.25rem;font-weight:700;margin-top:6px}
+  .good{color:#1b8a2e}.bad{color:#c0392b}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap}
+  svg text{user-select:none}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ============================================================
+   Staff Quest – learn the treble and bass clef, Pokémon style!
+   Made at home for one little trainer. Not for sale or sharing.
+   ============================================================ */
+
+/* ---------- Music helpers ----------
+   A note is { c:"treble"|"bass", p } where p = steps above the bottom staff line.
+   p even 0..8 = lines, p odd 1..7 = spaces. Below/above that = ledger area.   */
+const LETTERS = "CDEFGAB";
+const BASE = { treble: 30, bass: 18 };           // diatonic number of the bottom line (E4 / G2)
+const letterOf = (c,p) => LETTERS[(BASE[c]+p) % 7];
+const isLine  = p => p >= 0 && p <= 8 && p % 2 === 0;
+const isSpace = p => p >= 1 && p <= 7 && p % 2 === 1;
+const ord = n => ["", "1st", "2nd", "3rd", "4th", "5th"][n];
+function freqOf(c,p){
+  const a = BASE[c] + p, oct = Math.floor(a/7), semis = [0,2,4,5,7,9,11][a%7];
+  return 440 * Math.pow(2, (12*(oct+1)+semis - 69)/12);
+}
+const N = (c, arr) => arr.map(p => ({c, p}));
+
+/* ---------- Sound ---------- */
+let AC = null;
+function ac(){ try{ if(!AC) AC = new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==="suspended") AC.resume(); }catch(e){} return AC; }
+function tone(freq, dur=.35, type="triangle", when=0, vol=.25){
+  const c = ac(); if(!c) return;
+  const t = c.currentTime + when;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t+.02);
+  g.gain.exponentialRampToValueAtTime(.001, t+dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(t); o.stop(t+dur+.05);
+}
+const playNote = n => { if(n) tone(freqOf(n.c,n.p), .7, "triangle", 0, .3); };
+const sfxGood = () => [523,659,784].forEach((f,k)=>tone(f,.25,"square",k*.09,.12));
+const sfxBad  = () => { tone(180,.35,"sawtooth",0,.12); tone(150,.35,"sawtooth",.15,.12); };
+const sfxWin  = () => [523,523,523,659,784,659,784,1046].forEach((f,k)=>tone(f,.3,"square",k*.14,.12));
+const sfxBall = () => [880,660,880,660,1046].forEach((f,k)=>tone(f,.15,"sine",k*.12,.2));
+
+/* ---------- Voice ----------
+   Only uses a high-quality "Natural" voice (built into Edge). If the computer
+   doesn't have one, the game stays silent rather than sounding robotic.      */
+let voiceOn = true, voiceObj = null;
+function pickVoice(){
+  if(!("speechSynthesis" in window)) return;
+  const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang) && /natural/i.test(v.name));
+  voiceObj = ["Ana","Jenny","Aria","Michelle","Emma","Sonia"].map(n => vs.find(v => v.name.includes(n))).find(Boolean) || vs[0] || null;
+  const b = document.getElementById("btnVoice"); if(b) b.style.display = voiceObj ? "" : "none";
+}
+if("speechSynthesis" in window){ speechSynthesis.onvoiceschanged = pickVoice; pickVoice(); }
+function speak(text){
+  if(!voiceOn || !voiceObj) return;
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text.replace(/[^\w\s.,!?'’-]/g," "));
+    u.voice = voiceObj; u.lang = voiceObj.lang; u.rate = 1; u.pitch = 1;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+const hush = () => { try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){} };
+
+/* ---------- Save ---------- */
+const SAVE_KEY = "staffQuestSave.v1";
+let save = { done: 0, caught: [] };
+try{ const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if(s && typeof s.done==="number" && Array.isArray(s.caught)) save = s; }catch(e){}
+function persist(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }catch(e){} }
+
+/* ---------- Characters & art (all local files in /img) ---------- */
+const WHO = {
+  ash:      { name:"Ash",       img:"c_ash.png",      pos:"30% 0%", zoom:1.5 },
+  pikachu:  { name:"Pikachu",   img:"c_pikachu_a.png",pos:"50% 30%" },
+  brock:    { name:"Brock",     img:"c_brock.png",    pos:"50% 0%", zoom:1.9 },
+  misty:    { name:"Misty",     img:"c_misty.png",    pos:"62% 0%", zoom:1.6 },
+  surge:    { name:"Lt. Surge", img:"c_surge.png",    pos:"50% 0%", zoom:1.9 },
+  erika:    { name:"Erika",     img:"c_erika.jpg",    pos:"50% 20%", zoom:1.2 },
+  giovanni: { name:"Giovanni",  img:"c_giovanni.png", pos:"50% 0%", zoom:1.9 },
+  jessie:   { name:"Jessie",    img:"c_jessie.png",   pos:"25% 0%", zoom:1.9 },
+  james:    { name:"James",     img:"c_james.png",    pos:"75% 10%", zoom:1.5 },
+  meowth:   { name:"Meowth",    img:"c_meowth.png",   pos:"50% 40%" },
+  falkner:  { name:"Falkner",   img:"c_falkner.png",  pos:"50% 25%", zoom:1.3 },
+  bugsy:    { name:"Bugsy",     img:"c_bugsy.png",    pos:"50% 0%", zoom:1.9 },
+  whitney:  { name:"Whitney",   img:"c_whitney.png",  pos:"60% 25%", zoom:1.3 },
+  morty:    { name:"Morty",     img:"c_morty.png",    pos:"50% 0%", zoom:1.8 },
+  clair:    { name:"Clair",     img:"c_clair.png",    pos:"35% 20%", zoom:1.3 },
+};
+const avatar = (k, cls="") => `<div class="av ${cls}"><img src="img/${WHO[k].img}" style="object-position:${WHO[k].pos};transform-origin:${WHO[k].pos};transform:scale(${WHO[k].zoom||1})" alt="${WHO[k].name}"></div>`;
+const monImg = (id, cls="pic", extra="") => `<img class="${cls}" src="img/p${id}.png" alt="" ${extra}>`;
+const badgeHTML = (g, got, cls="") => `<div class="badge ${got?"":"empty"} ${cls}"><img src="img/b_${g.badge.file}.png" alt="${g.badge.name}"></div>`;
+
+/* ---------- Staff drawing ---------- */
+function spline(pts){
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for(let i=0;i<pts.length-1;i++){
+    const p0=pts[i-1]||pts[i], p1=pts[i], p2=pts[i+1], p3=pts[i+2]||p2;
+    d += ` C${p1[0]+(p2[0]-p0[0])/6},${p1[1]+(p2[1]-p0[1])/6} ${p2[0]-(p3[0]-p1[0])/6},${p2[1]-(p3[1]-p1[1])/6} ${p2[0]},${p2[1]}`;
+  }
+  return d;
+}
+// Clefs are drawn as shapes (not a font character) so they look the same on every computer.
+function clefSVG(c, x){
+  const st = `fill="none" stroke="#222" stroke-linecap="round" stroke-linejoin="round"`;
+  if(c === "treble"){
+    const stem = spline([[3,-96],[2,-70],[1,-40],[0,-10],[0,20],[-1,42],[-6,53],[-13,50],[-12,41]]);
+    const loop = spline([[3,-96],[12,-84],[14,-66],[7,-50],[-4,-36],[-15,-20],[-17,-3],[-11,13],[2,20],[14,13],[18,-3],[11,-16],[-1,-18],[-10,-9],[-9,4],[0,9],[7,3]]);
+    return `<g transform="translate(${x+2},130) scale(1.25,1.04)"><path d="${stem}" ${st} stroke-width="4.2"/><path d="${loop}" ${st} stroke-width="4.2"/><circle cx="-12" cy="40" r="4.5" fill="#222"/></g>`;
+  }
+  const curve = spline([[0,-1],[3,-12],[14,-18],[27,-10],[30,6],[22,30],[6,50],[-10,62]]);
+  return `<g transform="translate(${x},90)"><path d="${curve}" ${st} stroke-width="5"/><circle cx="0" cy="0" r="6.5" fill="#222"/><circle cx="40" cy="-10" r="3.6" fill="#222"/><circle cx="40" cy="10" r="3.6" fill="#222"/></g>`;
+}
+// notes: array of p.  opts: clef, labels, numbers, colors
+function staffSVG(notes, opts={}){
+  const c = opts.clef || "treble";
+  const W = 440, H = 235, X0 = 70, X1 = W-20, yBase = 150;
+  const yOf = p => yBase - p*10;
+  let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:430px;background:#fffdf4;border-radius:16px;border:3px solid #f0e6b8">`;
+  for(let k=0;k<5;k++) s += `<line x1="${X0-45}" x2="${X1}" y1="${yBase-k*20}" y2="${yBase-k*20}" stroke="#222" stroke-width="2.5"/>`;
+  s += clefSVG(c, X0-20);
+  const n = notes.length, span = X1 - (X0+60);
+  notes.forEach((p,k)=>{
+    const x = n===1 ? (X0+X1)/2+25 : X0+60 + (span/n)*(k+.5);
+    const y = yOf(p);
+    for(let lp=-2; lp>=p; lp-=2) s += `<line x1="${x-22}" x2="${x+22}" y1="${yOf(lp)}" y2="${yOf(lp)}" stroke="#222" stroke-width="2.5"/>`;
+    for(let lp=10; lp<=p; lp+=2) s += `<line x1="${x-22}" x2="${x+22}" y1="${yOf(lp)}" y2="${yOf(lp)}" stroke="#222" stroke-width="2.5"/>`;
+    const col = opts.colors ? opts.colors[k] : "#222";
+    s += `<ellipse cx="${x}" cy="${y}" rx="13" ry="9.5" transform="rotate(-20 ${x} ${y})" fill="${col}"/>`;
+    s += p < 4 ? `<line x1="${x+12}" x2="${x+12}" y1="${y-2}" y2="${y-52}" stroke="${col}" stroke-width="3"/>`
+               : `<line x1="${x-12}" x2="${x-12}" y1="${y+2}" y2="${y+52}" stroke="${col}" stroke-width="3"/>`;
+    if(opts.labels) s += `<text x="${x}" y="${H-10}" text-anchor="middle" font-size="30" font-weight="700" fill="${col}" font-family="'Comic Sans MS',sans-serif">${letterOf(c,p)}</text>`;
+  });
+  if(opts.numbers) for(let k=0;k<5;k++) s += `<text x="${X1-8}" y="${yBase-k*20-5}" text-anchor="end" font-size="18" font-weight="700" fill="#e53935" font-family="'Comic Sans MS',sans-serif">${k+1}</text>`;
+  return s + `</svg>`;
+}
+
+/* ---------- Story data ---------- */
+const TREBLE_TIPS = { lines:"Line notes: E – G – B – D – F.  “Every Good Bird Does Fly!”", spaces:"Space notes spell FACE: F – A – C – E!" };
+const BASS_TIPS   = { lines:"Bass lines: G – B – D – F – A.  “Good Boys Do Fine Always!”", spaces:"Bass spaces: A – C – E – G.  “All Cows Eat Grass!”" };
+const CLEF_TIP = c => c==="treble"
+  ? "Treble clef – Lines: E G B D F.   Spaces: F A C E."
+  : "Bass clef – Lines: G B D F A.   Spaces: A C E G.";
+
+const GYMS = [
+ /* ===== KANTO – TREBLE CLEF ===== */
+ { leader:"brock", city:"Pewter City", region:"kanto", badge:{name:"Boulder Badge",file:"boulder"},
+   foe:{name:"Onix", id:95}, reward:{name:"Bulbasaur",id:1},
+   mode:"ls", pool:N("treble",[0,1,2,3,4,5,6,7,8]), hp:5, tip:"Lines are the 5 stripes. Spaces are the gaps between them!",
+   lesson:[
+     ["ash","Hi trainer! I'm Ash and this is Pikachu! Today we learn the MUSIC STAFF and win badges!"],
+     ["pikachu","Pika Pika!"],
+     ["brock","I'm Brock, the Pewter City Gym Leader! My rock Pokémon are tough, but your music brain is tougher!"],
+     ["brock","The staff has 5 LINES. We count from the bottom: 1, 2, 3, 4, 5!",{notes:[],numbers:true}],
+     ["brock","The gaps between the lines are called SPACES. A note can sit ON a line, or float in a SPACE.",{notes:[0,1,2,3],colors:["#e53935","#1e88e5","#e53935","#1e88e5"]}],
+     ["brock","Red notes sit ON a line. Blue notes sit in a SPACE. Let's battle! Is it a LINE or a SPACE?"],
+   ],
+   win:[["brock","Wow! You beat my Onix! Take the Boulder Badge!"]] },
+ { leader:"misty", city:"Cerulean City", region:"kanto", badge:{name:"Cascade Badge",file:"cascade"},
+   foe:{name:"Starmie",id:121}, reward:{name:"Squirtle",id:7},
+   mode:"name", pool:N("treble",[0,2,4,6,8]), hp:5, tip:TREBLE_TIPS.lines,
+   lesson:[
+     ["misty","Hi! I'm Misty! Water Pokémon are my favorite, and they love music too!"],
+     ["misty","Notes have letter names! The notes on the LINES, from bottom to top, are E, G, B, D, F.",{notes:[0,2,4,6,8],labels:true}],
+     ["ash","Here's a trick: Every Good Bird Does Fly!  E-G-B-D-F!"],
+     ["misty","Now tell me the name of each note on a line!"],
+   ],
+   win:[["misty","You're a splash! The Cascade Badge is yours!"]] },
+ { leader:"surge", city:"Vermilion City", region:"kanto", badge:{name:"Thunder Badge",file:"thunder"},
+   foe:{name:"Raichu",id:26}, reward:{name:"Charmander",id:4},
+   mode:"name", pool:N("treble",[1,3,5,7]), hp:5, tip:TREBLE_TIPS.spaces,
+   ambush:{ pool:N("treble",[0,2,4,6,8]), hp:3, tip:TREBLE_TIPS.lines },
+   lesson:[
+     ["surge","Hey kid! I'm Lt. Surge! Electric Pokémon, ZAP! Show me you're ready!"],
+     ["surge","The notes in the SPACES, bottom to top, are F, A, C, E.",{notes:[1,3,5,7],labels:true}],
+     ["ash","F-A-C-E spells FACE! Easy peasy!"],
+   ],
+   win:[["surge","Shocking! You win the Thunder Badge!"]] },
+ { leader:"erika", city:"Celadon City", region:"kanto", badge:{name:"Rainbow Badge",file:"rainbow"},
+   foe:{name:"Vileplume",id:45}, reward:{name:"Pidgeot",id:18},
+   mode:"name", pool:N("treble",[0,1,2,3,4,5,6,7,8]), hp:6, tip:"Lines: E G B D F.   Spaces: F A C E.",
+   lesson:[
+     ["erika","Welcome to my garden. I'm Erika. Let's see if your music is blooming!"],
+     ["erika","Now lines AND spaces are mixed together! Use both tricks:",{notes:[0,1,2,3,4,5,6,7,8],labels:true}],
+   ],
+   win:[["erika","Lovely playing! Here is the Rainbow Badge."]] },
+ { leader:"giovanni", city:"Viridian City", region:"kanto", badge:{name:"Earth Badge",file:"earth"},
+   foe:{name:"Rhydon",id:112}, reward:{name:"Snorlax",id:143},
+   mode:"name", pool:N("treble",[-2,-1,0,1,2,3,4,5,6,7,8,9]), hp:7, tip:"Middle C sits on its own little line under the staff. D hangs just below the bottom line.",
+   ambush:{ pool:N("treble",[0,1,2,3,4,5,6,7,8]), hp:4, tip:"Lines: E G B D F.   Spaces: F A C E." },
+   lesson:[
+     ["giovanni","So... you are the little trainers who beat my gym friends. I am Giovanni, boss of Team Rocket!"],
+     ["giovanni","Now there are new notes too! Middle C sits on a tiny line BELOW the staff. D hangs just under the bottom line. G floats above the top.",{notes:[-2,-1,9],labels:true}],
+     ["ash","You can do it! We believe in you!"],
+   ],
+   win:[["giovanni","Impossible! ...Fine. Take the Earth Badge."]],
+   after:[["ash","We beat all the Kanto gyms! But there's more! Now we go to JOHTO, and there is a NEW clef to learn!"],["pikachu","Pika Pika!"]] },
+
+ /* ===== JOHTO – BASS CLEF ===== */
+ { leader:"falkner", city:"Violet City", region:"johto", badge:{name:"Zephyr Badge",file:"zephyr"},
+   foe:{name:"Pidgeotto",id:17}, reward:{name:"Noctowl",id:164},
+   mode:"name", pool:N("bass",[0,2,4,6,8]), hp:5, tip:BASS_TIPS.lines,
+   lesson:[
+     ["falkner","I'm Falkner, Violet City's Flying-type Gym Leader! Bird Pokémon are the best!"],
+     ["ash","Now we play LOW notes! They use a new sign called the BASS CLEF."],
+     ["falkner","The bass clef has a ball and two dots. The two dots hug the F line!",{notes:[],clef:"bass"}],
+     ["falkner","The lines of the bass staff, from bottom to top, are G, B, D, F, A.  “Good Boys Do Fine Always!”",{notes:[0,2,4,6,8],labels:true,clef:"bass"}],
+   ],
+   win:[["falkner","You soared through that! Take the Zephyr Badge!"]] },
+ { leader:"bugsy", city:"Azalea Town", region:"johto", badge:{name:"Hive Badge",file:"hive"},
+   foe:{name:"Scyther",id:123}, reward:{name:"Heracross",id:214},
+   mode:"name", pool:N("bass",[1,3,5,7]), hp:5, tip:BASS_TIPS.spaces,
+   lesson:[
+     ["bugsy","I'm Bugsy! I know everything about Bug Pokémon, and now music too!"],
+     ["bugsy","The bass SPACES, bottom to top, are A, C, E, G.  “All Cows Eat Grass!”",{notes:[1,3,5,7],labels:true,clef:"bass"}],
+   ],
+   win:[["bugsy","Buzz-tastic! Here's the Hive Badge!"]] },
+ { leader:"whitney", city:"Goldenrod City", region:"johto", badge:{name:"Plain Badge",file:"plain"},
+   foe:{name:"Miltank",id:241}, reward:{name:"Donphan",id:232},
+   mode:"name", pool:N("bass",[0,1,2,3,4,5,6,7,8]), hp:6, tip:"Lines: G B D F A.   Spaces: A C E G.",
+   ambush:{ pool:N("bass",[0,2,4,6,8]), hp:3, tip:BASS_TIPS.lines },
+   lesson:[
+     ["whitney","Hi! I'm Whitney! My Miltank is super strong, so don't cry if you lose!"],
+     ["whitney","Bass lines AND spaces together. Ready?",{notes:[0,1,2,3,4,5,6,7,8],labels:true,clef:"bass"}],
+   ],
+   win:[["whitney","Waaah, you won! Fine, here's the Plain Badge."]] },
+ { leader:"morty", city:"Ecruteak City", region:"johto", badge:{name:"Fog Badge",file:"fog"},
+   foe:{name:"Gengar",id:94}, reward:{name:"Totodile",id:158},
+   mode:"name", pool:[...N("treble",[0,1,2,3,4,5,6,7,8]), ...N("bass",[0,1,2,3,4,5,6,7,8])], hp:7, tip:null,
+   lesson:[
+     ["morty","Welcome, I'm Morty. I see ghosts... and I also see which CLEF you're reading."],
+     ["morty","Look at the clef FIRST! The same spot means a different note. Here is the bottom line in the treble clef:",{notes:[0],labels:true,clef:"treble"}],
+     ["morty","And the bottom line in the bass clef is a different note!",{notes:[0],labels:true,clef:"bass"}],
+   ],
+   win:[["morty","Spooky good! Take the Fog Badge."]] },
+ { leader:"clair", city:"Blackthorn City", region:"johto", badge:{name:"Rising Badge",file:"rising"},
+   foe:{name:"Kingdra",id:230}, reward:{name:"Dratini",id:147},
+   mode:"name", pool:[...N("treble",[-2,-1,0,1,2,3,4,5,6,7,8,9]), ...N("bass",[-2,-1,0,1,2,3,4,5,6,7,8,9,10])], hp:8, tip:null,
+   ambush:{ pool:[...N("treble",[0,1,2,3,4,5,6,7,8]), ...N("bass",[0,1,2,3,4,5,6,7,8])], hp:4, tip:null },
+   lesson:[
+     ["clair","I am Clair, the Dragon-master of Blackthorn City. Only the best can beat me."],
+     ["clair","Here is a secret. Middle C is the SAME note in both clefs. In treble it hangs below the staff, in bass it floats above.",{notes:[-2],labels:true,clef:"treble"}],
+     ["clair","In the bass clef, middle C sits on a little line ABOVE the staff.",{notes:[10],labels:true,clef:"bass"}],
+     ["ash","This is the last gym! Use everything you learned!"],
+   ],
+   win:[["clair","Incredible... You have earned the Rising Badge."]] },
+];
+
+const ROCKET_INTRO = [
+  ["jessie","Prepare for trouble!"],
+  ["james","And make it double!"],
+  ["jessie","To protect the world from devastation!"],
+  ["james","To unite all peoples within our nation!"],
+  ["meowth","Meowth, that's right! Hand over Pikachu... unless you can read notes!"],
+];
+
+/* ---------- UI plumbing ---------- */
+const app = document.getElementById("app");
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+function topbar(){
+  return `<div class="topbar"><button class="btn small" id="btnHome">🗺️ Map</button>
+    <button class="btn small blue" id="btnStuff">🎒 My Badges &amp; Pokémon</button>
+    <button class="btn small" id="btnVoice" style="${voiceObj?"":"display:none"}">${voiceOn?"🔊 Voice on":"🔇 Voice off"}</button></div>`;
+}
+function wireTop(){
+  const h = document.getElementById("btnHome"), st = document.getElementById("btnStuff"), v = document.getElementById("btnVoice");
+  if(h)  h.onclick  = () => { hush(); abortBattle(); showMap(); };
+  if(st) st.onclick = () => { hush(); abortBattle(); showCollection(); };
+  if(v)  v.onclick  = () => { voiceOn=!voiceOn; v.textContent = voiceOn?"🔊 Voice on":"🔇 Voice off"; if(!voiceOn) hush(); };
+}
+
+// A running battle/dialogue can be abandoned by leaving to the map; bump this to cancel it.
+let session = 0;
+function abortBattle(){ session++; }
+
+function runDialog(lines, mySession){
+  return new Promise(resolve => {
+    let n = 0;
+    const step = () => {
+      if(mySession !== session){ resolve(false); return; }
+      if(n >= lines.length){ resolve(true); return; }
+      const [who, text, extra] = lines[n++];
+      const w = WHO[who];
+      let img = "";
+      if(extra && (extra.notes || extra.numbers)) img = `<div class="center" style="margin-top:10px">${staffSVG(extra.notes||[], extra)}</div>`;
+      app.innerHTML = `${topbar()}<div class="card"><div class="dialog">${avatar(who)}
+          <div class="bubble"><span class="nm">${w.name}</span>${text}</div></div>${img}
+          <div class="center" style="margin-top:14px"><button class="btn big" id="next">Next ▶</button></div></div>`;
+      wireTop();
+      speak(text);
+      document.getElementById("next").onclick = () => { ac(); step(); };
+    };
+    step();
+  });
+}
+
+/* ---------- Title ---------- */
+function showTitle(){
+  app.innerHTML = `
+    <h1>🎵 Staff Quest 🎵</h1>
+    <div class="card center">
+      <div class="row" style="gap:18px">${avatar("ash")}${avatar("pikachu")}</div>
+      <p style="font-size:1.4rem">Join Ash and Pikachu!<br>Beat the Gym Leaders by reading the music staff,<br>win badges and catch Pokémon!</p>
+      <button class="btn big" id="go">▶ Play!</button>
+      ${save.done>0 ? `<p><button class="btn small" id="reset">Start over</button></p>`:""}
+    </div>`;
+  document.getElementById("go").onclick = () => { ac(); showMap(); };
+  const r = document.getElementById("reset");
+  if(r) r.onclick = () => { if(confirm("Start the whole adventure over?")){ save={done:0,caught:[]}; persist(); showTitle(); } };
+}
+
+/* ---------- Map ---------- */
+function showMap(){
+  hush(); abortBattle();
+  const nodeHTML = (g,i) => {
+    const done = i < save.done, open = i === save.done, locked = i > save.done;
+    return `<div class="node ${done?"done":""} ${locked?"locked":""}" data-i="${i}">
+      ${avatar(g.leader)}
+      <div class="t"><b>${i+1}. ${g.city}</b><br>${WHO[g.leader].name}'s Gym${open?" – GO!":""}</div>
+      ${badgeHTML(g, done)}
+    </div>`;
+  };
+  const kanto = GYMS.map((g,i)=>g.region==="kanto"?nodeHTML(g,i):"").join("");
+  const johto = GYMS.map((g,i)=>g.region==="johto"?nodeHTML(g,i):"").join("");
+  const all = save.done >= GYMS.length;
+  app.innerHTML = `${topbar()}<h1>Adventure Map</h1>
+    <div class="card center" id="collCard" style="cursor:pointer">
+      <h3>My Badges (${Math.min(save.done,GYMS.length)}/${GYMS.length})</h3>
+      <div class="row" style="gap:6px">${GYMS.map((g,i)=>badgeHTML(g, i<save.done)).join("")}</div>
+      <h3>My Pokémon (${save.caught.length}/${GYMS.length})</h3>
+      <div class="row" style="gap:4px">${GYMS.map(g=>{const got=save.caught.includes(g.reward.name);return `<div class="mon ${got?"":"empty"}" style="width:62px;padding:2px"><img style="width:52px;height:52px" src="img/p${g.reward.id}.png" alt=""></div>`}).join("")}</div>
+      <small>Tap to look closer</small></div>
+    <div class="region">Kanto – Treble Clef 🎼 (high notes)</div><div class="map">${kanto}</div>
+    <div class="region">Johto – Bass Clef 🎼 (low notes)</div><div class="map">${johto}</div>
+    ${all?`<div class="center" style="margin-top:14px"><button class="btn big red" id="champ">🏆 Champion!</button></div>`:""}`;
+  wireTop();
+  app.querySelectorAll(".node").forEach(n=>{
+    n.onclick = () => {
+      const i = +n.dataset.i;
+      if(i > save.done){ sfxBad(); n.classList.add("shake"); setTimeout(()=>n.classList.remove("shake"),400); return; }
+      ac(); playGym(i);
+    };
+  });
+  document.getElementById("collCard").onclick = () => showCollection();
+  const c = document.getElementById("champ"); if(c) c.onclick = showChampion;
+}
+
+/* ---------- Badge case + Pokédex ---------- */
+function showCollection(detail){
+  const badges = GYMS.map((g,i)=>{
+    const got = i < save.done;
+    return `<div class="bcell" data-k="b${i}">${badgeHTML(g, got)}<div>${got?g.badge.name:"???"}</div></div>`;
+  }).join("");
+  const mons = GYMS.map((g,i)=>{
+    const got = save.caught.includes(g.reward.name);
+    return `<div class="mon ${got?"":"empty"}" data-k="m${i}" style="cursor:pointer">${monImg(g.reward.id,"pic")}${got?g.reward.name:"???"}</div>`;
+  }).join("");
+  let box = "";
+  if(detail){
+    const i = +detail.slice(1), g = GYMS[i], L = WHO[g.leader].name;
+    if(detail[0]==="b"){
+      const got = i < save.done;
+      box = got
+        ? `<div class="card center pop">${badgeHTML(g,true,"lg")}<h2>${g.badge.name}</h2><p style="font-size:1.3rem">Won from ${L} in ${g.city}!<br>You beat ${g.foe.name}.</p></div>`
+        : `<div class="card center"><h2>Not won yet</h2><p style="font-size:1.3rem">Beat ${L} in ${g.city} to win this badge!</p></div>`;
+      if(got) speak(`${g.badge.name}. Won from ${L} in ${g.city}.`);
+    } else {
+      const got = save.caught.includes(g.reward.name);
+      box = got
+        ? `<div class="card center pop"><div class="reward">${monImg(g.reward.id)}</div><h2>${g.reward.name}</h2><p style="font-size:1.3rem">Caught after beating ${L} in ${g.city}!</p></div>`
+        : `<div class="card center"><div class="reward">❓</div><h2>Not caught yet</h2><p style="font-size:1.3rem">Win the gym in ${g.city} to catch it!</p></div>`;
+      if(got) speak(`${g.reward.name}. Caught after beating ${L} in ${g.city}.`);
+    }
+  }
+  app.innerHTML = `${topbar()}<h1>🎒 My Stuff</h1>${box}
+    <div class="card"><h3 class="center">Badge Case (${Math.min(save.done,GYMS.length)}/${GYMS.length})</h3><div class="row">${badges}</div></div>
+    <div class="card"><h3 class="center">My Pokémon (${save.caught.length}/${GYMS.length})</h3><div class="dex">${mons}</div></div>
+    <div class="center"><button class="btn big" id="back">🗺️ Back to Map</button></div>`;
+  wireTop();
+  document.getElementById("back").onclick = showMap;
+  app.querySelectorAll("[data-k]").forEach(e=>e.onclick=()=>{ ac(); showCollection(e.dataset.k); });
+}
+
+/* ---------- Gym flow ---------- */
+async function playGym(i){
+  const mine = ++session;
+  const g = GYMS[i], alive = () => mine === session;
+  if(!await runDialog(g.lesson, mine)) return;
+  if(g.ambush){
+    if(!await runDialog(ROCKET_INTRO, mine)) return;
+    const won = await battle(mine, { foeName:"Team Rocket", foePic:"c_rocket.jpg", foeWho:"jessie", mode:"name", pool:g.ambush.pool, hp:g.ambush.hp, tip:g.ambush.tip, intro:"Team Rocket attacks!" });
+    if(won === null || !alive()) return;
+    if(!won){ showMap(); return; }
+    if(!await runDialog([["meowth","Meowth?! We're blasting off again!!"],["jessie","Looks like we're blasting off agaaain!"]], mine)) return;
+  }
+  const won = await battle(mine, { foeName:g.foe.name, foePic:`p${g.foe.id}.png`, foeWho:g.leader, mode:g.mode, pool:g.pool, hp:g.hp, tip:g.tip, intro:`${WHO[g.leader].name} sends out ${g.foe.name}!` });
+  if(won === null || !alive()) return;
+  if(!won){ showMap(); return; }
+  sfxWin();
+  if(!await runDialog(g.win, mine)) return;
+  if(!await awardBadge(g, i, mine)) return;
+  if(g.after && !await runDialog(g.after, mine)) return;
+  showMap();
+}
+
+// Resolves true when done, or false if the child left the screen.
+function waitClick(id, mySession){
+  return new Promise(res => {
+    const el = document.getElementById(id);
+    el.onclick = () => res(mySession === session);
+  });
+}
+async function awardBadge(g, i, mine){
+  app.innerHTML = `<div class="card center"><h1>🎉 You won! 🎉</h1>
+    <div class="pop" style="margin:10px auto;width:130px">${badgeHTML(g,true,"lg")}</div>
+    <h2>${g.badge.name}</h2><button class="btn big" id="n">Next ▶</button></div>`;
+  speak(`You won the ${g.badge.name}!`);
+  if(!await waitClick("n", mine)) return false;
+
+  sfxBall();
+  app.innerHTML = `<div class="card center"><h2>A wild ${g.reward.name} wants to join you!</h2>
+    <div class="ball" id="ball"></div><p style="font-size:1.3rem">Tap the Poké Ball to catch it!</p></div>`;
+  speak(`A wild ${g.reward.name} wants to join you! Tap the ball to catch it!`);
+  if(!await waitClick("ball", mine)) return false;
+  sfxWin();
+  if(i >= save.done) save.done = i+1;
+  if(!save.caught.includes(g.reward.name)) save.caught.push(g.reward.name);
+  persist();
+  app.innerHTML = `<div class="card center"><h1>Gotcha!</h1><div class="reward pop">${monImg(g.reward.id)}</div>
+    <h2>${g.reward.name} joined your team!</h2><button class="btn big" id="n">Yay! ▶</button></div>`;
+  speak(`Gotcha! ${g.reward.name} joined your team!`);
+  return await waitClick("n", mine);
+}
+
+/* ---------- Battle ----------
+   Resolves true (won), false (Pikachu got tired) or null (child left).  */
+function battle(mine, cfg){
+  return new Promise(resolve=>{
+    let foeHP = cfg.hp, hearts = 3, last = null, locked = false, cur = null;
+    const gone = () => mine !== session;
+
+    const draw = () => {
+      app.innerHTML = `${topbar()}
+        <div class="foe" id="foe">${avatar(cfg.foeWho,"sm")}<div class="hpwrap"><b>${cfg.foeName}</b>
+          <div class="hpbar"><i id="hp" style="width:${foeHP/cfg.hp*100}%"></i></div></div>
+          <img class="pic" id="foeEmo" src="img/${cfg.foePic}" alt=""></div>
+        <div class="card qcard">
+          <div class="prompt" id="prompt"></div>
+          <div id="staff"></div>
+          <div class="row" style="margin-top:6px"><button class="btn small blue" id="hear">🔊 Hear the note</button></div>
+          <div class="tip" id="tip"></div>
+          <div class="answers" id="ans"></div>
+          <div class="feedback" id="fb"></div>
+        </div>
+        <div class="me" id="me">${avatar("pikachu")}<div class="hpwrap"><b>Pikachu's energy</b><div class="hearts" id="hearts"></div></div></div>`;
+      wireTop();
+      document.getElementById("hear").onclick = () => { ac(); playNote(cur); };
+      renderHearts();
+      next();
+    };
+    const renderHearts = () => document.getElementById("hearts").textContent = "❤️".repeat(hearts) + "🖤".repeat(3-hearts);
+
+    const next = () => {
+      locked = false;
+      let q, tries = 0;
+      do { q = cfg.pool[Math.floor(Math.random()*cfg.pool.length)]; tries++; }
+      while(last && q.c===last.c && q.p===last.p && cfg.pool.length>1 && tries<50);
+      last = cur = q; window.__cur = q;
+      document.getElementById("staff").innerHTML = staffSVG([q.p], {clef:q.c});
+      document.getElementById("fb").textContent = "";
+      document.getElementById("tip").textContent = "💡 " + (cfg.tip === null ? CLEF_TIP(q.c) : cfg.tip);
+      const p = cfg.mode==="ls" ? "Is this note on a LINE or in a SPACE?" : "What is the name of this note?";
+      document.getElementById("prompt").textContent = p;
+      speak(p);
+      const ans = document.getElementById("ans");
+      ans.innerHTML = cfg.mode==="ls"
+        ? `<button class="btn red" data-a="line">━ LINE</button><button class="btn blue" data-a="space">▭ SPACE</button>`
+        : "ABCDEFG".split("").map(l=>`<button class="btn" data-a="${l}">${l}</button>`).join("");
+      ans.querySelectorAll("button").forEach(b=>b.onclick=()=>answer(b.dataset.a, b));
+      playNote(q);
+    };
+
+    const explain = q => {
+      const where = isLine(q.p) ? `on the ${ord(q.p/2+1)} line` : isSpace(q.p) ? `in the ${ord((q.p-1)/2+1)} space`
+        : q.p===-1 ? "just under the bottom line" : q.p===9 ? "just above the top line"
+        : q.p < 0 ? "on a little line below the staff" : "on a little line above the staff";
+      return cfg.mode==="ls" ? `It's ${isLine(q.p)?"ON a line":"in a SPACE"}! (${where})` : `It's ${letterOf(q.c,q.p)}! It sits ${where}.`;
+    };
+
+    const answer = async (a) => {
+      if(locked || gone()) return; locked = true; ac();
+      const ok = cfg.mode==="ls" ? (a===(isLine(cur.p)?"line":"space")) : (a===letterOf(cur.c,cur.p));
+      const fb = document.getElementById("fb");
+      if(ok){
+        sfxGood();
+        const healed = hearts < 3;
+        if(healed){ hearts++; renderHearts(); }
+        fb.className = "feedback good"; fb.textContent = "Great! Thunderbolt! ⚡" + (healed ? "  Pikachu got a ❤️ back!" : "");
+        const z = document.createElement("div"); z.className="zap"; z.textContent="⚡"; document.body.appendChild(z); setTimeout(()=>z.remove(),700);
+        document.getElementById("me").classList.add("hop");
+        document.getElementById("foe").classList.add("shake");
+        document.getElementById("foeEmo").classList.add("flash");
+        foeHP--; document.getElementById("hp").style.width = (foeHP/cfg.hp*100)+"%";
+        speak(["Great job!","Super!","You got it!","Thunderbolt!","Awesome!"][Math.floor(Math.random()*5)]);
+        await sleep(1100);
+        if(gone()){ resolve(null); return; }
+        if(foeHP<=0){ resolve(true); return; }
+        draw();
+      } else {
+        sfxBad();
+        hearts--; renderHearts();
+        fb.className = "feedback bad"; fb.textContent = "Oops! " + explain(cur);
+        document.getElementById("me").classList.add("shake");
+        playNote(cur);
+        speak("Oops! " + explain(cur));
+        await sleep(2800);
+        if(gone()){ resolve(null); return; }
+        if(hearts<=0){
+          app.innerHTML = `<div class="card center"><div class="row">${avatar("pikachu")}</div>
+            <h2>Pikachu is tired!</h2><p style="font-size:1.3rem">Don't worry, every trainer practices. Let's rest and try again!</p>
+            <button class="btn big" id="n">OK ▶</button></div>`;
+          speak("Pikachu is tired! Let's rest and try again!");
+          document.getElementById("n").onclick = () => resolve(gone() ? null : false);
+          return;
+        }
+        draw();
+      }
+    };
+
+    app.innerHTML = `${topbar()}<div class="card center"><h2 style="font-size:1.8rem">${cfg.intro}</h2>
+      <div class="row">${avatar(cfg.foeWho)}<img class="pic" style="width:150px;height:150px" src="img/${cfg.foePic}" alt=""></div>
+      <button class="btn big red" id="fight">⚔️ Battle!</button></div>`;
+    wireTop();
+    speak(cfg.intro);
+    document.getElementById("fight").onclick = () => { ac(); if(gone()){ resolve(null); return; } draw(); };
+  });
+}
+
+/* ---------- Champion ---------- */
+function showChampion(){
+  sfxWin();
+  app.innerHTML = `${topbar()}<div class="card center">
+    <h1>🏆 STAFF CHAMPION! 🏆</h1>
+    <div class="row">${avatar("ash")}${avatar("pikachu")}</div>
+    <p style="font-size:1.4rem">You read treble AND bass clef, beat all ${GYMS.length} gyms and caught every Pokémon!</p>
+    <div class="row" style="gap:6px">${GYMS.map(g=>badgeHTML(g,true)).join("")}</div>
+    <div class="dex" style="margin-top:12px">${GYMS.map(g=>`<div class="mon">${monImg(g.reward.id)}${g.reward.name}</div>`).join("")}</div>
+    <p style="font-size:1.3rem">Ash: “You're a real Music Master!”</p>
+    <button class="btn big" id="again">Play again 🔁</button></div>`;
+  wireTop();
+  speak("You are a real Music Master! Staff Champion!");
+  document.getElementById("again").onclick = () => { if(confirm("Start the whole adventure over?")){ save={done:0,caught:[]}; persist(); showTitle(); } };
+}
+
+showTitle();
+</script>
+</body>
+</html>
